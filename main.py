@@ -274,6 +274,28 @@ def listar_carrinho():
             print(produto[1], "-", formatar_preco(produto[2]))
     print("Total:", formatar_preco(calcular_total()))
 
+def trocar_topo():
+    # atualiza o carrinho respeitando a pilha: só o item do TOPO pode ser trocado
+    if len(pilha) == 0:
+        print("Carrinho vazio.")
+        return
+    print("Produto no topo:", buscar_produto(pilha[-1])[1])  # pilha[-1] = último que entrou
+    listar_produtos()
+    codigo = ler("Código do novo produto: ")
+    produto = buscar_produto(codigo)
+    if produto is None:
+        print("Produto não encontrado.")
+        return
+    if codigo == pilha[-1]:
+        print("Esse produto já está no topo.")
+        return
+    if reservado(codigo) >= produto[3]:
+        print("Estoque insuficiente.")
+        return
+    pilha.pop()  # tira o item do topo
+    pilha.append(codigo)  # coloca o novo no topo
+    print("Topo trocado por", produto[1] + ".")
+
 def desfazer_acao():
     if len(pilha) == 0:
         print("Carrinho vazio.")
@@ -297,15 +319,17 @@ def finalizar_compra():
 def menu_carrinho():
     while True:
         print("\n--- CARRINHO (Pilha) ---")
-        print("1-Adicionar produto  2-Ver carrinho  3-Desfazer última ação  4-Finalizar compra  0-Voltar")
+        print("1-Adicionar produto  2-Ver carrinho  3-Trocar o topo  4-Desfazer última ação  5-Finalizar compra  0-Voltar")
         op = ler("Opção: ")
         if op == "1":
             adicionar_ao_carrinho()
         elif op == "2":
             listar_carrinho()
         elif op == "3":
-            desfazer_acao()
+            trocar_topo()
         elif op == "4":
+            desfazer_acao()
+        elif op == "5":
             finalizar_compra()
         elif op == "0":
             break
