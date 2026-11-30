@@ -9,20 +9,27 @@ Sistema em Python, executado no terminal, que aplica **Árvore, Lista, Pilha e F
 
 Requisito: Python 3 (somente bibliotecas nativas).
 
+Abra o terminal **na pasta onde está o `main.py`** e execute:
+
 ```bash
 python main.py
 ```
 
 (em alguns sistemas, `python3 main.py`)
 
-O sistema inicia **vazio**. A opção **5 - Salvar dados** grava o estado em `dados_sistema.txt` e a opção **6 - Carregar dados** reconstrói as estruturas a partir dele. Não digite o caractere `|` nos textos, pois ele é o separador do arquivo.
+O arquivo `dados_sistema.txt` é criado e lido na pasta de onde o programa é executado.
+
+O sistema inicia **vazio**. A opção **5 - Salvar dados** grava o estado em `dados_sistema.txt` e a opção **6 - Carregar dados** reconstrói as estruturas a partir dele. O programa pede confirmação antes de:
+
+- sobrescrever um arquivo que ainda não foi carregado;
+- carregar dados ou sair quando há alterações não salvas.
 
 ## Como as estruturas se conversam
 
 ```
 Árvore (departamentos) -> define a categoria de cada produto
 Lista (catálogo)       -> produtos disponíveis para compra
-Pilha (carrinho)       -> produtos que o cliente adiciona; a última ação pode ser desfeita
+Pilha (carrinho)       -> produtos que o cliente adiciona; o topo pode ser trocado ou desfeito
 Fila (pagamentos)      -> compras finalizadas, aprovadas na ordem de chegada; a aprovação baixa o estoque
 Lista (histórico)      -> pedidos já aprovados, que saem da fila mas continuam registrados
 ```
@@ -30,7 +37,7 @@ Lista (histórico)      -> pedidos já aprovados, que saem da fila mas continuam
 Fluxo de uso:
 1. **Departamentos**: criar a hierarquia (ex.: `Eletronicos > Celulares`).
 2. **Catálogo**: cadastrar produtos em uma categoria que exista na árvore.
-3. **Carrinho**: adicionar produtos do catálogo (respeitando o estoque), desfazer a última ação e **finalizar a compra**, que transforma o carrinho em um pagamento na fila.
+3. **Carrinho**: adicionar produtos do catálogo (respeitando o estoque), trocar o produto do topo, desfazer a última ação e **finalizar a compra**, que transforma o carrinho em um pagamento na fila.
 4. **Pagamentos**: aprovar o primeiro da fila, o que baixa o estoque dos produtos no catálogo e move o pedido para o histórico de pedidos aprovados.
 
 ## Menu
@@ -44,19 +51,27 @@ Fluxo de uso:
 | 5 | Salvar dados | - | grava tudo em `dados_sistema.txt` |
 | 6 | Carregar dados | - | reconstrói as estruturas a partir do arquivo |
 
+## Regras de validação
+
+- Campos de cadastro não podem ficar vazios nem conter `|`, que é o separador do arquivo. O código do produto também não aceita vírgula, e o nome de uma categoria não aceita `>`.
+- Preço e estoque não podem ser negativos nem conter letras.
+- Não podem existir duas categorias com o mesmo nome no mesmo nível, nem dois produtos com o mesmo código.
+- Uma categoria com subcategorias ou produtos não pode ser removida. Ao renomear uma categoria, os produtos dela são atualizados.
+- As unidades no carrinho e nos pedidos pendentes ficam reservadas: não podem ser vendidas de novo, o estoque não pode ficar abaixo delas e o produto não pode ser removido.
+
 ## Justificativa técnica das estruturas
 
 **Árvore (dicionários aninhados) - departamentos e categorias.** Departamentos, categorias e subcategorias formam uma hierarquia (pai > filhos). Como o Python não possui árvore nativa, cada nó é uma chave de um dicionário cujo valor é outro dicionário com seus filhos, por exemplo `{"Eletronicos": {"Celulares": {}}}`. Cada produto do catálogo só pode ser cadastrado em uma categoria que exista na árvore.
 
 **Lista (`list`) - catálogo de produtos.** O catálogo é um conjunto de produtos ativos que cresce, diminui e é consultado a qualquer momento. A lista permite inserir no fim e buscar, alterar ou remover qualquer produto, sem restrição de ordem de acesso.
 
-**Pilha (`list`) - carrinho de compras.** Para desfazer modificações no carrinho, a primeira ação a ser desfeita é sempre a mais recente (LIFO). Com `append` (empilhar) e `pop` (desempilhar), o fim da lista funciona como o topo. Cada elemento da pilha é o código de um produto do catálogo. Seguindo a regra da pilha, só o topo pode ser trocado ou removido.
+**Pilha (`list`) - carrinho de compras.** Para desfazer modificações no carrinho, a primeira ação a ser desfeita é sempre a mais recente (LIFO). Com `append` (empilhar) e `pop` (desempilhar), o fim da lista funciona como o topo. Cada elemento da pilha é o código de um produto do catálogo. Seguindo a regra da pilha, só o topo pode ser trocado ou removido; a troca é um `pop` seguido de um `append`.
 
 **Fila (`collections.deque`) - aprovação de pagamentos.** Os pagamentos devem ser aprovados na ordem em que chegam (FIFO), para que nenhum cliente seja ultrapassado. O `deque` insere no fim com `append` e remove do início com `popleft` de forma eficiente. Seguindo a regra da fila, só o pagamento da frente pode ser alterado ou aprovado. Como a fila só guarda pedidos pendentes, os pedidos aprovados são movidos para uma lista de histórico (`list`), para que continuem registrados e sejam salvos no arquivo.
 
 ## Formato do arquivo `dados_sistema.txt`
 
-Cada linha começa com o identificador da estrutura, seguido dos campos separados por `|`. Cada campo vem com o seu nome (`nome=valor`), para o arquivo ser legível:
+Cada linha começa com o identificador da estrutura, seguido dos campos separados por `|`. Com exceção da árvore, cada campo vem com o seu nome (`nome=valor`), para o arquivo ser legível:
 
 ```
 ARVORE|Departamento|Categoria|Subcategoria
